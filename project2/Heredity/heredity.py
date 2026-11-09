@@ -1,6 +1,7 @@
 import csv
 import itertools
 import sys
+from itertools import product
 
 PROBS = {
 
@@ -59,7 +60,7 @@ def main():
         }
         for person in people
     }
-
+    # print(people)
     # Loop over all sets of people who might have the trait
     names = set(people)
     for have_trait in powerset(names):
@@ -139,7 +140,70 @@ def joint_probability(people, one_gene, two_genes, have_trait):
         * everyone in set `have_trait` has the trait, and
         * everyone not in set` have_trait` does not have the trait.
     """
-    raise NotImplementedError
+    zero_gene = set(people) - one_gene - two_genes
+    no_trait = set(people) - have_trait
+    probabilities = []
+    for person in people:
+        prob = 0
+        # with no parents - directly reading from PROBS
+        if people[person]['mother'] is None and people[person]['father'] is None:
+            if person in zero_gene:
+                if person in no_trait:
+                    prob = PROBS['gene'][0] * PROBS['trait'][0][False]
+                if person in have_trait:
+                    prob = PROBS['gene'][0] * PROBS['trait'][0][True]
+            if person in one_gene:
+                if person in no_trait:
+                    prob = PROBS['gene'][1] * PROBS['trait'][1][False]
+                if person in have_trait:
+                    prob = PROBS['gene'][1] * PROBS['trait'][1][True]
+            if person in two_genes:
+                if person in no_trait:
+                    prob = PROBS['gene'][2] * PROBS['trait'][2][False]
+                if person in have_trait:
+                    prob = PROBS['gene'][2] * PROBS['trait'][2][True]
+        # with parent - conditional probability
+        else:
+            mother = people[person]['mother']
+            father = people[person]['father']
+            mother_trait_prob = 0
+            father_trait_prob = 0
+            if mother in zero_gene:
+                mother_trait_prob = PROBS['mutation']
+            elif mother in one_gene:
+                mother_trait_prob = .5
+            elif mother in two_genes:
+                mother_trait_prob = 1 - PROBS['mutation']
+            if father in zero_gene:
+                father_trait_prob = PROBS['mutation']
+            elif father in one_gene:
+                father_trait_prob = .5
+            elif father in two_genes:
+                father_trait_prob = 1 - PROBS['mutation']
+            if person in zero_gene: # 0 from mother, 0 from father
+                prob = (1 - mother_trait_prob) * (1 - father_trait_prob)
+                if person in no_trait:
+                    prob *= PROBS['trait'][0][False]
+                else:
+                    prob *= PROBS['trait'][0][True]
+            elif person in one_gene: # 1 from mother, 0 from father - 0 from mother, 1 from father
+                prob = mother_trait_prob * (1 - father_trait_prob) + father_trait_prob * (1 - mother_trait_prob)
+                if person in no_trait:
+                    prob *= PROBS['trait'][1][False]
+                else:
+                    prob *= PROBS['trait'][1][True]
+            elif person in two_genes: # 1 from mother, 1 from father
+                prob = mother_trait_prob * father_trait_prob
+                if person in no_trait:
+                    prob *= PROBS['trait'][2][False]
+                else:
+                    prob *= PROBS['trait'][2][True]
+        # print(person, prob)
+        probabilities.append(prob)
+    joint_prob = 1
+    for prob in probabilities:
+        joint_prob *= prob
+    return joint_prob
 
 
 def update(probabilities, one_gene, two_genes, have_trait, p):
@@ -149,7 +213,20 @@ def update(probabilities, one_gene, two_genes, have_trait, p):
     Which value for each distribution is updated depends on whether
     the person is in `have_gene` and `have_trait`, respectively.
     """
-    raise NotImplementedError
+    zero_gene = set(probabilities) - one_gene - two_genes
+    no_trait = set(probabilities) - have_trait
+    for person in probabilities:
+        if person in zero_gene:
+            probabilities[person]['gene'][0] += p
+        elif person in one_gene:
+            probabilities[person]['gene'][1] += p
+        elif person in two_genes:
+            probabilities[person]['gene'][2] += p
+        if person in no_trait:
+            probabilities[person]['trait'][False] += p
+        else:
+            probabilities[person]['trait'][True] += p
+    return
 
 
 def normalize(probabilities):
@@ -157,7 +234,16 @@ def normalize(probabilities):
     Update `probabilities` such that each probability distribution
     is normalized (i.e., sums to 1, with relative proportions the same).
     """
-    raise NotImplementedError
+    for person in probabilities:
+        print(person, (probabilities[person]['gene']), (probabilities[person]['trait']))
+        gene_factor = 1 / (probabilities[person]['gene'][0] + probabilities[person]['gene'][1] + probabilities[person]['gene'][2])
+        trait_factor = 1 / (probabilities[person]['trait'][True] + probabilities[person]['trait'][False])
+        for gene in probabilities[person]['gene']:
+            probabilities[person]['gene'][gene] *= gene_factor
+        for trait in probabilities[person]['trait']:
+            probabilities[person]['trait'][trait] *= trait_factor
+        # print('After', person, (probabilities[person]['gene']), (probabilities[person]['trait']))
+    return
 
 
 if __name__ == "__main__":

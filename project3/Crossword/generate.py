@@ -157,11 +157,8 @@ class CrosswordCreator():
         Return True if `assignment` is complete (i.e., assigns a value to each
         crossword variable); return False otherwise.
         """
-        print('checking for complete assignment')
-        print(assignment)
         for var in self.crossword.variables:
             if var not in assignment or assignment[var] == "":
-                print('not complete')
                 return False
         return True
 
@@ -186,7 +183,22 @@ class CrosswordCreator():
         The first value in the list, for example, should be the one
         that rules out the fewest values among the neighbors of `var`.
         """
-        return self.domains[var].copy()
+        values_dict = {}
+        for value in self.domains[var]:
+            values_dict[value] = 0
+        neighbors = self.crossword.neighbors(var)
+        for neighbor in neighbors:
+            if neighbor in assignment:
+                continue
+            var_index, neighbor_index = self.crossword.overlaps[var, neighbor]
+            eliminated_neighbor_values = 0
+            for value in values_dict:
+                for neighbor_value in self.domains[neighbor]:
+                    if neighbor_value[neighbor_index] != value[var_index]:
+                        eliminated_neighbor_values += 1
+                values_dict[value] += eliminated_neighbor_values
+        values_dict = sorted(values_dict, key=lambda item: item[1])
+        return values_dict
 
     def select_unassigned_variable(self, assignment):
         """
@@ -210,14 +222,12 @@ class CrosswordCreator():
 
         If no assignment is possible, return None.
         """
-        print(assignment)
+        # print(assignment)
         if self.assignment_complete(assignment):
             return assignment
         var = self.select_unassigned_variable(assignment)
-        print('var', var, self.domains[var])
         for value in self.domains[var]:
             assignment[var] = value
-            print('added', assignment, self.consistent(assignment))
             if self.consistent(assignment):
                 result = self.backtrack(assignment)
                 if result is not None:

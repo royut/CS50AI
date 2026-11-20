@@ -90,9 +90,9 @@ class CrosswordCreator():
         Enforce node and arc consistency, and then solve the CSP.
         """
         self.enforce_node_consistency()
-        print(self.domains)
+        # print(self.domains)
         self.ac3()
-        print(self.domains)
+        # print(self.domains)
         return self.backtrack(dict())
 
     def enforce_node_consistency(self):
@@ -208,9 +208,21 @@ class CrosswordCreator():
         degree. If there is a tie, any of the tied variables are acceptable
         return values.
         """
+        least_remaining_vales = []
         for var in self.crossword.variables:
             if var not in assignment:
-                return var
+                if len(least_remaining_vales) == 0:
+                    least_remaining_vales.append(var)
+                    continue
+                if len(self.domains[least_remaining_vales[0]]) == len(self.domains[var]):
+                    least_remaining_vales.append(var)
+                elif len(self.domains[least_remaining_vales[0]]) > len(self.domains[var]):
+                    least_remaining_vales = [var]
+        largest_degree = least_remaining_vales[0]
+        for var in least_remaining_vales:
+            if len(self.crossword.neighbors(var)) < len(self.crossword.neighbors(largest_degree)):
+                largest_degree = var
+        return largest_degree
 
 
     def backtrack(self, assignment):

@@ -15,6 +15,8 @@ def main():
 
     # Load data from spreadsheet and split into train and test sets
     evidence, labels = load_data(sys.argv[1])
+    print(len(evidence), len(labels))
+    print(len(list(filter(lambda x: x == 0, labels))))
     X_train, X_test, y_train, y_test = train_test_split(
         evidence, labels, test_size=TEST_SIZE
     )
@@ -62,7 +64,6 @@ def load_data(filename):
     months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     with open(filename) as csvfile:
         reader = csv.DictReader(csvfile)
-        next(reader)
         evidence_list = []
         labels_list = []
         for row in reader:
@@ -83,13 +84,10 @@ def load_data(filename):
                 int(row['Region']),  # Region, an integer
                 int(row['TrafficType']),  # TrafficType, an integer
                 0 if row['VisitorType'] == 'New_Visitor' else 1,  # VisitorType, an integer, 0(not returning) or 1(returning)
-                1 if bool(row['Weekend']) else 0,  # Weekend, an integer 0 (if false) or 1 (if true)
+                1 if row['Weekend'] == 'TRUE' else 0,  # Weekend, an integer 0 (if false) or 1 (if true)
             ]
             evidence_list.append(evidence_item)
-            labels_list.append(1 if bool(row['Revenue']) else 0)  # 1 if Revenue is true, and 0 otherwise
-    for item in evidence_list:
-        if len(item) != 17:
-            print(len(item), end=" ")
+            labels_list.append(1 if row['Revenue'] == 'TRUE' else 0)  # 1 if Revenue is true, and 0 otherwise
     return [evidence_list, labels_list]
 
 
@@ -98,7 +96,7 @@ def train_model(evidence, labels):
     Given a list of evidence lists and a list of labels, return a
     fitted k-nearest neighbor model (k=1) trained on the data.
     """
-    model = KNeighborsClassifier()
+    model = KNeighborsClassifier(n_neighbors=1)
     model.fit(evidence, labels)
     return model
 
@@ -120,8 +118,6 @@ def evaluate(labels, predictions):
     """
     sensitivity, specificity = 0, 0
     for i in range(len(labels)):
-        if labels[i] != 1:
-            print('asdasd', i, end=" ")
         if labels[i] == 1 and predictions[i] == 1:
             sensitivity += 1
         if labels[i] == 0 and predictions[i] == 0:

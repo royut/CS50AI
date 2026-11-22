@@ -59,7 +59,38 @@ def load_data(filename):
     labels should be the corresponding list of labels, where each label
     is 1 if Revenue is true, and 0 otherwise.
     """
-    raise NotImplementedError
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    with open(filename) as csvfile:
+        reader = csv.DictReader(csvfile)
+        next(reader)
+        evidence_list = []
+        labels_list = []
+        for row in reader:
+            evidence_item = [
+                int(row['Administrative']),  # Administrative, an integer
+                float(row['Administrative_Duration']),  # Administrative_Duration, a floating point number
+                int(row['Informational']),  # Informational, an integer
+                float(row['Informational_Duration']),  # Informational_Duration, a floating point number
+                int(row['ProductRelated']),  # ProductRelated, an integer
+                float(row['ProductRelated_Duration']),  # ProductRelated_Duration, a floating point number
+                float(row['BounceRates']),  # BounceRates, a floating point number
+                float(row['ExitRates']), # ExitRates, a floating point number
+                float(row['PageValues']),  # PageValues, a floating point number
+                float(row['SpecialDay']),  # SpecialDay, a floating point number
+                months.index(row['Month']),  # Month, an index from 0(January) to 11(December)
+                int(row['OperatingSystems']),  # OperatingSystems, an integer
+                int(row['Browser']),  # Browser, an integer
+                int(row['Region']),  # Region, an integer
+                int(row['TrafficType']),  # TrafficType, an integer
+                0 if row['VisitorType'] == 'New_Visitor' else 1,  # VisitorType, an integer, 0(not returning) or 1(returning)
+                1 if bool(row['Weekend']) else 0,  # Weekend, an integer 0 (if false) or 1 (if true)
+            ]
+            evidence_list.append(evidence_item)
+            labels_list.append(1 if bool(row['Revenue']) else 0)  # 1 if Revenue is true, and 0 otherwise
+    for item in evidence_list:
+        if len(item) != 17:
+            print(len(item), end=" ")
+    return [evidence_list, labels_list]
 
 
 def train_model(evidence, labels):
@@ -67,7 +98,9 @@ def train_model(evidence, labels):
     Given a list of evidence lists and a list of labels, return a
     fitted k-nearest neighbor model (k=1) trained on the data.
     """
-    raise NotImplementedError
+    model = KNeighborsClassifier()
+    model.fit(evidence, labels)
+    return model
 
 
 def evaluate(labels, predictions):
@@ -85,7 +118,17 @@ def evaluate(labels, predictions):
     representing the "true negative rate": the proportion of
     actual negative labels that were accurately identified.
     """
-    raise NotImplementedError
+    sensitivity, specificity = 0, 0
+    for i in range(len(labels)):
+        if labels[i] != 1:
+            print('asdasd', i, end=" ")
+        if labels[i] == 1 and predictions[i] == 1:
+            sensitivity += 1
+        if labels[i] == 0 and predictions[i] == 0:
+            specificity += 1
+    sensitivity = sensitivity / len(labels)
+    specificity = specificity / len(labels)
+    return sensitivity, specificity
 
 
 if __name__ == "__main__":

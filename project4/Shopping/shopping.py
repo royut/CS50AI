@@ -15,8 +15,6 @@ def main():
 
     # Load data from spreadsheet and split into train and test sets
     evidence, labels = load_data(sys.argv[1])
-    print(len(evidence), len(labels))
-    print(len(list(filter(lambda x: x == 0, labels))))
     X_train, X_test, y_train, y_test = train_test_split(
         evidence, labels, test_size=TEST_SIZE
     )
@@ -68,26 +66,26 @@ def load_data(filename):
         labels_list = []
         for row in reader:
             evidence_item = [
-                int(row['Administrative']),  # Administrative, an integer
-                float(row['Administrative_Duration']),  # Administrative_Duration, a floating point number
-                int(row['Informational']),  # Informational, an integer
-                float(row['Informational_Duration']),  # Informational_Duration, a floating point number
-                int(row['ProductRelated']),  # ProductRelated, an integer
-                float(row['ProductRelated_Duration']),  # ProductRelated_Duration, a floating point number
-                float(row['BounceRates']),  # BounceRates, a floating point number
-                float(row['ExitRates']), # ExitRates, a floating point number
-                float(row['PageValues']),  # PageValues, a floating point number
-                float(row['SpecialDay']),  # SpecialDay, a floating point number
-                months.index(row['Month']),  # Month, an index from 0(January) to 11(December)
-                int(row['OperatingSystems']),  # OperatingSystems, an integer
-                int(row['Browser']),  # Browser, an integer
-                int(row['Region']),  # Region, an integer
-                int(row['TrafficType']),  # TrafficType, an integer
-                0 if row['VisitorType'] == 'New_Visitor' else 1,  # VisitorType, an integer, 0(not returning) or 1(returning)
-                1 if row['Weekend'] == 'TRUE' else 0,  # Weekend, an integer 0 (if false) or 1 (if true)
+                int(row['Administrative']),
+                float(row['Administrative_Duration']),
+                int(row['Informational']),
+                float(row['Informational_Duration']),
+                int(row['ProductRelated']),
+                float(row['ProductRelated_Duration']),
+                float(row['BounceRates']),
+                float(row['ExitRates']),
+                float(row['PageValues']),
+                float(row['SpecialDay']),
+                months.index(row['Month']),
+                int(row['OperatingSystems']),
+                int(row['Browser']),
+                int(row['Region']),
+                int(row['TrafficType']),
+                0 if row['VisitorType'] == 'New_Visitor' else 1,
+                1 if row['Weekend'] == 'TRUE' else 0
             ]
             evidence_list.append(evidence_item)
-            labels_list.append(1 if row['Revenue'] == 'TRUE' else 0)  # 1 if Revenue is true, and 0 otherwise
+            labels_list.append(1 if row['Revenue'] == 'TRUE' else 0)
     return [evidence_list, labels_list]
 
 
@@ -116,14 +114,19 @@ def evaluate(labels, predictions):
     representing the "true negative rate": the proportion of
     actual negative labels that were accurately identified.
     """
+    positive, negative = 0, 0
     sensitivity, specificity = 0, 0
     for i in range(len(labels)):
-        if labels[i] == 1 and predictions[i] == 1:
-            sensitivity += 1
-        if labels[i] == 0 and predictions[i] == 0:
-            specificity += 1
-    sensitivity = sensitivity / len(labels)
-    specificity = specificity / len(labels)
+        if labels[i] == 1:
+            positive += 1
+            if predictions[i] == 1:
+                sensitivity += 1
+        if labels[i] == 0:
+            negative += 1
+            if predictions[i] == 0:
+                specificity += 1
+    sensitivity = sensitivity / positive
+    specificity = specificity / negative
     return sensitivity, specificity
 
 

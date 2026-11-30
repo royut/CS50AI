@@ -1,4 +1,5 @@
 import nltk
+nltk.download('punkt_tab')
 import sys
 
 TERMINALS = """
@@ -15,7 +16,10 @@ V -> "smiled" | "tell" | "were"
 """
 
 NONTERMINALS = """
-S -> N V
+S -> Sent Conj Sent | Sent
+Sent -> NP VP NP | NP VP | NP VP Adv | VP NP
+NP -> N | Det NP | NP P NP | Adj NP | NP Adv
+VP -> V | VP P
 """
 
 grammar = nltk.CFG.fromstring(NONTERMINALS + TERMINALS)
@@ -35,6 +39,7 @@ def main():
 
     # Convert input into list of words
     s = preprocess(s)
+    print(s)
 
     # Attempt to parse sentence
     try:
@@ -62,7 +67,15 @@ def preprocess(sentence):
     and removing any word that does not contain at least one alphabetic
     character.
     """
-    raise NotImplementedError
+    words = []
+    tokens = nltk.word_tokenize(sentence)
+    for token in tokens:
+        token = token.lower()
+        for char in token:
+            if char.isalpha():
+                words.append(token)
+                break
+    return words
 
 
 def np_chunk(tree):

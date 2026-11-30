@@ -85,7 +85,26 @@ def np_chunk(tree):
     whose label is "NP" that does not itself contain any other
     noun phrases as subtrees.
     """
-    raise NotImplementedError
+    # print('curr', tree)
+    # print(tree.label())
+    chunks = []
+    if tree.label() == "NP":
+        NP_child_flag = False
+        for subtree in (tree.subtrees(lambda s: s != tree)):
+            if subtree.label() == "NP":
+                chunks.extend(np_chunk(subtree))
+                NP_child_flag = True
+        if not NP_child_flag:
+            return [tree]
+    else:
+        for subtree in tree.subtrees(lambda s: s != tree):
+            if subtree.label() == "NP":
+                chunks.extend(np_chunk(subtree))
+    chunks_no_rep = []
+    for chunk in chunks:
+        if chunk not in chunks_no_rep:
+            chunks_no_rep.append(chunk)
+    return chunks_no_rep
 
 
 if __name__ == "__main__":
